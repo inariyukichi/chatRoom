@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "./HomePage.css";
 
-function HomePage() {
+function HomePage({onSelectRoom}) {
     //useState 画面が覚えておく箱
   const [rooms, setRooms] = useState([]);
   //roomNameは入力欄の文字を入れる箱
@@ -18,7 +18,7 @@ function HomePage() {
     //setRooms(..)　箱の中身を入れ替えると画面が自動で書き直される
     setRooms(data);
   };
-
+  
   //画面が最初に表示されたときに1度だけ実行
   useEffect(() => {
     loadRooms();
@@ -28,7 +28,7 @@ function HomePage() {
   //createRoom　作成ボタンが押された時の関数
   const createRoom = async () => {
     //fetchの第二引数
-    await fetch("http://localhost:8080/api/rooms", {
+    const response =await fetch("http://localhost:8080/api/rooms", {
         //POSTで送る
       method: "POST",
       //中身はJSON
@@ -37,10 +37,10 @@ function HomePage() {
       //Java側のbody.get("roomName")とペアになっているからキーがroomName
       body: JSON.stringify({ roomName: roomName }),
     });
-    //setRoomName("")送った後は入力欄を空に戻す
-    setRoomName("");
-    //一覧を取り出す　(作ったroomがすぐ画面に出る)
-    loadRooms();
+    //作成されたroom(id)を受け取る
+    const created = await response.json();
+    //チャット画面へ飛ぶ
+    onSelectRoom({ id: created.id, name: created.roomName });
   };
 
   return (
@@ -65,7 +65,9 @@ function HomePage() {
         <ul className="room-list">
           {rooms.map((room) => (
             //room.id DBのidをそのまま流用
-            <li key={room.id}>{room.roomName}</li>
+            <li key={room.id} onClick={() => onSelectRoom({ id: room.id, name: room.roomName})}>
+              {room.roomName}
+            </li>
           ))}
         </ul>
       )}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import LoginPage from "./pages/LoginPage";
-import RoomListPage from "./pages/RoomListPage";
+import HomePage from "./pages/HomePage";
 import ChatPage from "./pages/ChatPage";
 
 function App() {
@@ -22,13 +22,15 @@ function App() {
   // ルームを選んでいない → ルーム一覧
   if (currentRoom === null) {
     return (
-      <RoomListPage
+      <HomePage
         user={currentUser}
         onSelectRoom={setCurrentRoom}
         onLogout={handleLogout}
       />
     );
   }
+
+
 
   // ルームを選んだ → チャット画面
   return (
