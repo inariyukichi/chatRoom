@@ -33,7 +33,7 @@ public class roguinn {
         return ResponseEntity.ok(new LoginResponse(authenticated));
     }
 
-    @GetMapping("/rooms")
+    @GetMapping("/rooms/mine")
     public List<MockDatabaseService.Room> getRooms(@RequestParam long userId) {
         return database.getRoomsForUser(userId);
     }
