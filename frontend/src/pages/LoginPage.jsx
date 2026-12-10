@@ -1,29 +1,26 @@
 import { useState } from "react";
+import { login } from "../api";
 import "./LoginPage.css";
-
-const MOCK_USERS = [
-  { id: 1, name: "山田太郎", email: "student1@example.com", password: "dummy_hash_001" },
-  { id: 2, name: "佐藤花子", email: "student2@example.com", password: "dummy_hash_002" },
-  { id: 3, name: "田中先生", email: "teacher1@example.com", password: "dummy_hash_003" },
-];
 
 function LoginPage({ onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    const user = MOCK_USERS.find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password
-    );
-    if (user === undefined) {
-      setError("メールアドレスまたはパスワードが違います。");
-      return;
+    setSubmitting(true);
+    try {
+      const user = await login(email, password);
+      setError("");
+      onLogin(user);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSubmitting(false);
     }
-    setError("");
-    onLogin({ id: user.id, name: user.name, email: user.email });
   };
 
   return (
@@ -54,7 +51,9 @@ function LoginPage({ onLogin }) {
             </div>
           </div>
           {error !== "" && <p className="login-error" role="alert">{error}</p>}
-          <button type="submit" className="login-button">ログイン</button>
+          <button type="submit" className="login-button" disabled={submitting}>
+            {submitting ? "ログイン中…" : "ログイン"}
+          </button>
         </form>
         <p className="login-note">学校アカウントでログインしてください。</p>
       </section>

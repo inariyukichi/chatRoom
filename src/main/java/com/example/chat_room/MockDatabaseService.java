@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -16,7 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class MockDatabaseService {
-    private final List<User> users = new ArrayList<>();
+    private final List<StoredUser> users = new ArrayList<>();
     private final List<Room> rooms = new ArrayList<>();
     private final List<RoomMember> members = new ArrayList<>();
     private final List<Message> messages = new ArrayList<>();
@@ -51,10 +53,12 @@ public class MockDatabaseService {
         return rooms.stream().filter(room -> roomIds.contains(room.id())).toList();
     }
 
-    public synchronized boolean authenticateMockUser(String email, String password) {
+    public synchronized Optional<User> authenticateMockUser(String email, String password) {
         return users.stream()
                 .filter(user -> user.email().equalsIgnoreCase(email))
-                .anyMatch(user -> user.passwordHash().equals(password));
+                .filter(user -> user.passwordHash().equals(password))
+                .map(user -> new User(user.id(), user.name(), user.email()))
+                .findFirst();
     }
 
     public synchronized boolean roomExists(long roomId) {
@@ -67,11 +71,17 @@ public class MockDatabaseService {
     }
 
     public synchronized List<Message> getMessages(long roomId) {
-        return messages.stream().filter(message -> message.roomId() == roomId).toList();
+        return messages.stream()
+                .filter(message -> message.roomId() == roomId)
+                .sorted(Comparator.comparingLong(Message::id))
+                .toList();
     }
 
     public synchronized Message addMessage(long roomId, long userId, String content) {
-        Message message = new Message(nextMessageId++, roomId, userId, content, Instant.now());
+        String userName = findUserName(userId)
+                .orElseThrow(() -> new IllegalArgumentException("利用者が見つかりません。"));
+        Message message = new Message(
+                nextMessageId++, roomId, userId, userName, content, Instant.now());
         messages.add(message);
         return message;
     }
@@ -85,7 +95,7 @@ public class MockDatabaseService {
 
     private void addSampleMembers() {
         for (Room room : rooms) {
-            for (User user : users) {
+            for (StoredUser user : users) {
                 members.add(new RoomMember(room.id(), user.id()));
             }
         }
@@ -95,11 +105,12 @@ public class MockDatabaseService {
         if (users.isEmpty() || rooms.isEmpty()) {
             return;
         }
-        long firstUserId = users.get(0).id();
-        messages.add(new Message(1L, rooms.get(0).id(), firstUserId,
+        StoredUser firstUser = users.get(0);
+        messages.add(new Message(1L, rooms.get(0).id(), firstUser.id(), firstUser.name(),
                 "このルームの仮メッセージです。", Instant.parse("2026-11-11T09:00:00Z")));
         if (rooms.size() > 1 && users.size() > 1) {
-            messages.add(new Message(2L, rooms.get(1).id(), users.get(1).id(),
+            StoredUser secondUser = users.get(1);
+            messages.add(new Message(2L, rooms.get(1).id(), secondUser.id(), secondUser.name(),
                     "課題について相談しましょう。", Instant.parse("2026-11-11T09:05:00Z")));
         }
     }
@@ -107,7 +118,7 @@ public class MockDatabaseService {
     private void readUsers(JsonNode nodes) throws IOException {
         requireArray(nodes, "users");
         for (JsonNode node : nodes) {
-            users.add(new User(
+            users.add(new StoredUser(
                     requiredLong(node, "id"),
                     requiredText(node, "name"),
                     requiredText(node, "email"),
@@ -132,13 +143,24 @@ public class MockDatabaseService {
     private void readMessages(JsonNode nodes) throws IOException {
         requireArray(nodes, "messages");
         for (JsonNode node : nodes) {
+            long userId = requiredLong(node, "user_id");
+            String userName = findUserName(userId)
+                    .orElseThrow(() -> new IOException("messages に存在しない user_id が指定されています。"));
             messages.add(new Message(
                     requiredLong(node, "id"),
                     requiredLong(node, "room_id"),
-                    requiredLong(node, "user_id"),
+                    userId,
+                    userName,
                     requiredText(node, "content"),
                     Instant.parse(requiredText(node, "created_at"))));
         }
+    }
+
+    private Optional<String> findUserName(long userId) {
+        return users.stream()
+                .filter(user -> user.id() == userId)
+                .map(StoredUser::name)
+                .findFirst();
     }
 
     private void requireArray(JsonNode node, String name) throws IOException {
@@ -163,7 +185,10 @@ public class MockDatabaseService {
         return value.textValue();
     }
 
-    private record User(long id, String name, String email, String passwordHash) {
+    private record StoredUser(long id, String name, String email, String passwordHash) {
+    }
+
+    public record User(long id, String name, String email) {
     }
 
     public record Room(long id, String name) {
@@ -172,6 +197,7 @@ public class MockDatabaseService {
     private record RoomMember(long roomId, long userId) {
     }
 
-    public record Message(long id, long roomId, long userId, String content, Instant createdAt) {
+    public record Message(
+            long id, long roomId, long userId, String userName, String content, Instant createdAt) {
     }
 }

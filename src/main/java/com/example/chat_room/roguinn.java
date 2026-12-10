@@ -24,13 +24,19 @@ public class roguinn {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
-        boolean authenticated = request != null
-                && !isBlank(request.email())
-                && !isBlank(request.password())
-                && database.authenticateMockUser(request.email(), request.password());
-        System.out.println(authenticated);
-        return ResponseEntity.ok(new LoginResponse(authenticated));
+    public ResponseEntity<?> login(@RequestBody(required = false) LoginRequest request) {
+        if (request == null || isBlank(request.email()) || isBlank(request.password())) {
+            return ResponseEntity.badRequest()
+                    .body(new ApiMessage("メールアドレスとパスワードを入力してください。"));
+        }
+        var user = database.authenticateMockUser(request.email().trim(), request.password());
+        if (user.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new ApiMessage("メールアドレスまたはパスワードが違います。"));
+        }
+        MockDatabaseService.User authenticatedUser = user.orElseThrow();
+        return ResponseEntity.ok(new LoginResponse(
+                authenticatedUser.id(), authenticatedUser.name(), authenticatedUser.email()));
     }
 
     @GetMapping("/rooms")
@@ -39,11 +45,12 @@ public class roguinn {
     }
 
     @GetMapping("/rooms/{roomId}/members/{userId}")
-    public ResponseEntity<MembershipResponse> checkMembership(
+    public ResponseEntity<?> checkMembership(
             @PathVariable long roomId,
             @PathVariable long userId) {
         if (!database.roomExists(roomId)) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new ApiMessage("ルームが見つかりません。"));
         }
         return ResponseEntity.ok(
                 new MembershipResponse(roomId, userId, database.isMember(roomId, userId)));
@@ -54,7 +61,8 @@ public class roguinn {
             @PathVariable long roomId,
             @RequestParam long userId) {
         if (!database.roomExists(roomId)) {
-            return ResponseEntity.notFound().build();
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(new ApiMessage("ルームが見つかりません。"));
         }
         if (!database.isMember(roomId, userId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
@@ -68,7 +76,8 @@ public class roguinn {
             @PathVariable long roomId,
             @RequestBody CreateMessageRequest request) {
         if (!database.roomExists(roomId)) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new ApiMessage("ルームが見つかりません。"));
         }
         if (request == null || request.userId() == null || isBlank(request.content())) {
             return ResponseEntity.badRequest()
@@ -78,8 +87,12 @@ public class roguinn {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(new ApiMessage("このルームのメンバーではありません。"));
         }
-        MockDatabaseService.Message message = database.addMessage(
-                roomId, request.userId(), request.content().trim());
+        MockDatabaseService.Message message;
+        try {
+            message = database.addMessage(roomId, request.userId(), request.content().trim());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(new ApiMessage(e.getMessage()));
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(message);
     }
 
@@ -90,7 +103,7 @@ public class roguinn {
     public record LoginRequest(String email, String password) {
     }
 
-    public record LoginResponse(boolean authenticated) {
+    public record LoginResponse(long id, String name, String email) {
     }
 
     public record CreateMessageRequest(Long userId, String content) {

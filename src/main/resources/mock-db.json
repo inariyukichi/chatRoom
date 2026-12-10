@@ -19,7 +19,56 @@
       "password_hash": "dummy_hash_003"
     }
   ],
-  "rooms": [],
-  "room_members": [],
-  "messages": []
+  "rooms": [
+    { "id": 1, "name": "お知らせ" },
+    { "id": 2, "name": "課題相談" },
+    { "id": 3, "name": "雑談" }
+  ],
+  "room_members": [
+    { "room_id": 1, "user_id": 1 },
+    { "room_id": 1, "user_id": 2 },
+    { "room_id": 1, "user_id": 3 },
+    { "room_id": 2, "user_id": 1 },
+    { "room_id": 2, "user_id": 2 },
+    { "room_id": 2, "user_id": 3 },
+    { "room_id": 3, "user_id": 1 },
+    { "room_id": 3, "user_id": 2 }
+  ],
+  "messages": [
+    {
+      "id": 1,
+      "room_id": 1,
+      "user_id": 3,
+      "content": "明日の授業は2限から始まります。",
+      "created_at": "2026-12-09T08:30:00Z"
+    },
+    {
+      "id": 2,
+      "room_id": 1,
+      "user_id": 1,
+      "content": "了解です。",
+      "created_at": "2026-12-09T08:45:00Z"
+    },
+    {
+      "id": 3,
+      "room_id": 2,
+      "user_id": 2,
+      "content": "ログイン画面のPRを出しました。レビューをお願いします。",
+      "created_at": "2026-12-10T00:05:00Z"
+    },
+    {
+      "id": 4,
+      "room_id": 2,
+      "user_id": 1,
+      "content": "見ました。入力チェックの文言だけ直してほしいです。",
+      "created_at": "2026-12-10T00:20:00Z"
+    },
+    {
+      "id": 5,
+      "room_id": 3,
+      "user_id": 2,
+      "content": "お昼はどこで食べますか?",
+      "created_at": "2026-12-10T02:50:00Z"
+    }
+  ]
 }
