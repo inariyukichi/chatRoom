@@ -2,28 +2,53 @@ import { useState } from "react";
 import "./LoginPage.css";
 
 const MOCK_USERS = [
-  { id: 1, name: "山田太郎", email: "student1@example.com", password: "dummy_hash_001" },
-  { id: 2, name: "佐藤花子", email: "student2@example.com", password: "dummy_hash_002" },
-  { id: 3, name: "田中先生", email: "teacher1@example.com", password: "dummy_hash_003" },
+  { id: 1, name: "山田太郎", email: "student1@example.com" },
+  { id: 2, name: "佐藤花子", email: "student2@example.com" },
+  { id: 3, name: "田中先生", email: "teacher1@example.com" },
 ];
 
 function LoginPage({ onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    const user = MOCK_USERS.find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password
-    );
-    if (user === undefined) {
-      setError("メールアドレスまたはパスワードが違います。");
-      return;
-    }
     setError("");
-    onLogin({ id: user.id, name: user.name, email: user.email });
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("http://localhost:8080/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "ログイン要求に失敗しました。");
+      }
+      if (!result.authenticated) {
+        setError("メールアドレスまたはパスワードが違います。");
+        return;
+      }
+
+      const user = MOCK_USERS.find(
+        (candidate) => candidate.email.toLowerCase() === email.trim().toLowerCase()
+      );
+      if (user === undefined) {
+        setError("ログイン後のユーザー情報を取得できませんでした。");
+        return;
+      }
+      onLogin(user);
+    } catch (error) {
+      console.error("ログインAPIとの通信に失敗しました。", error);
+      setError(error instanceof Error ? error.message : "ログインAPIとの通信に失敗しました。");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -54,7 +79,9 @@ function LoginPage({ onLogin }) {
             </div>
           </div>
           {error !== "" && <p className="login-error" role="alert">{error}</p>}
-          <button type="submit" className="login-button">ログイン</button>
+          <button type="submit" className="login-button" disabled={isSubmitting}>
+            ログイン
+          </button>
         </form>
         <p className="login-note">学校アカウントでログインしてください。</p>
       </section>
