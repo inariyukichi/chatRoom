@@ -21,8 +21,20 @@
 }
 
 .room-list li {
+  margin-bottom: 8px;
+}
+
+.room-entry {
+  width: 100%;
   border: 1px solid #ccc;
   border-radius: 8px;
   padding: 12px;
-  margin-bottom: 8px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.room-entry:hover {
+  background: #f5f5f5;
 }
