@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import ChatPage from "./ChatPage";
 import "./HomePage.css";
 
-function HomePage() {
+function HomePage({user}) {
   const [rooms, setRooms] = useState([]);
   const [roomName, setRoomName] = useState("");
   const [selectedRoom, setSelectedRoom] = useState(null);
+  
 
   const loadRooms = async () => {
-    const response = await fetch("http://localhost:8080/api/rooms");
+    const response = await fetch(`http://localhost:8080/api/rooms?userId=${user.id}`);
     const data = await response.json();
     setRooms(data);
   };
@@ -24,9 +25,18 @@ function HomePage() {
     await fetch("http://localhost:8080/api/rooms", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ roomName: name }),
+      body: JSON.stringify({ roomName: name , userId: String(user.id)}),
     });
     setRoomName("");
+    loadRooms();
+  };
+
+  //leaveRoom　退会ボタンが押された時の関数
+  const leaveRoom = async (id) => {
+    //自分のメンバー記録だけ消す（ルーム自体は残る）
+    await fetch(`http://localhost:8080/api/rooms/${id}/members/${user.id}`, {
+      method: "DELETE",
+    });
     loadRooms();
   };
 
@@ -66,6 +76,7 @@ function HomePage() {
               <button type="button" className="room-entry" onClick={() => setSelectedRoom(room)}>
                 {room.roomName ?? room.name}
               </button>
+              <button type="button" onClick={() => leaveRoom(room.id)}>退会</button>
             </li>
           ))}
         </ul>
