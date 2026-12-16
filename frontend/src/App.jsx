@@ -10,7 +10,7 @@ function App() {
     return <LoginPage onLogin={setCurrentUser} />;
   }
 
-  return <HomePage />;
+  return <HomePage user={currentUser} />;
 }
 
 export default App;
