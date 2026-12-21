@@ -23,16 +23,6 @@ public class roguinn {
         this.database = database;
     }
 
-    @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
-        boolean authenticated = request != null
-                && !isBlank(request.email())
-                && !isBlank(request.password())
-                && database.authenticateMockUser(request.email(), request.password());
-        System.out.println(authenticated);
-        return ResponseEntity.ok(new LoginResponse(authenticated));
-    }
-
     @GetMapping("/rooms/mine")
     public List<MockDatabaseService.Room> getRooms(@RequestParam long userId) {
         return database.getRoomsForUser(userId);
@@ -85,12 +75,6 @@ public class roguinn {
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
-    }
-
-    public record LoginRequest(String email, String password) {
-    }
-
-    public record LoginResponse(boolean authenticated) {
     }
 
     public record CreateMessageRequest(Long userId, String content) {
