@@ -48,3 +48,50 @@
   padding: 12px;
   margin-bottom: 8px;
 }
+
+/* ルーム一覧の見出しとログアウトボタンを横に並べる。 */
+.home-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.home-header h1 {
+  margin: 0;
+}
+
+.current-user {
+  margin: 4px 0 0;
+  color: #555;
+  font-size: 14px;
+}
+
+/* 通信失敗などの理由を、見落としにくい形で表示する。 */
+.error-message {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid #e0a3a3;
+  border-radius: 8px;
+  background: #fff5f5;
+  color: #8a1f1f;
+}
+
+.error-message p {
+  margin: 0 0 8px;
+}
+
+/* ルーム名のボタンを広げ、退会ボタンと横に並べる。 */
+.room-entry {
+  flex: 1;
+  width: auto;
+  margin-right: 8px;
+}
+
+/* ログアウトボタンの文字を折り返さない。 */
+.home-header button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 8px 12px;
+}
